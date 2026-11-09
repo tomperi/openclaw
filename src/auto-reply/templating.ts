@@ -10,6 +10,7 @@ import type {
 import type { LegacyMediaContextKey, MediaFact } from "../media/media-facts.js";
 import type { PluginHookChannelContext } from "../plugins/hook-channel-context.types.js";
 import type { InputProvenance } from "../sessions/input-provenance.js";
+import type { SilentReplyPolicy } from "../shared/silent-reply-policy.js";
 import type { CommandTurnContext } from "./command-turn-context.js";
 import type { CommandArgs } from "./commands-args.types.js";
 import type { GroupThreadMentionFacts } from "./group-thread.types.js";
@@ -355,6 +356,8 @@ export type MsgContext = Partial<CanonicalInboundText> & {
   Surface?: string;
   /** Platform bot username when command mentions should be normalized. */
   BotUsername?: string;
+  /** Per-turn silent-reply policy set by the channel; overrides the configured surface policy. */
+  SilentReplyPolicy?: SilentReplyPolicy;
   WasMentioned?: boolean;
   /** Effective channel-owned mention policy before any plugin-binding bypass. */
   GroupRequireMention?: boolean;

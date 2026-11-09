@@ -196,4 +196,35 @@ describe("Slack bot-thread mention configuration", () => {
     expect(prepared?.ctxPayload.RawBody).toBe("Continue here");
     expect(test.replies).toHaveBeenCalledTimes(1);
   });
+  it("lets the agent stay silent on untagged thread replies only in channels that opt in", async () => {
+    const implicit = { replyToBot: true, threadParticipation: true };
+    const messages = { ackReaction: "eyes", ackReactionScope: "all" } as const;
+    const optIn = fixture(
+      {
+        requireMention: true,
+        implicitMentions: implicit,
+        channels: { C123: { silentThreadReplies: true } },
+      },
+      "default",
+      messages,
+    );
+    const silent = await optIn.prepare();
+    expect(silent?.ctxPayload.MentionSource).toBe("implicit_thread");
+    expect(silent?.ctxPayload.SilentReplyPolicy).toBe("allow");
+    expect(silent?.ackReactionPromise).toBeNull();
+
+    optIn.message.text = "<@B1> Continue here";
+    const tagged = await optIn.prepare();
+    expect(tagged?.ctxPayload.MentionSource).toBe("explicit_bot");
+    expect(tagged?.ackReactionPromise).not.toBeNull();
+
+    const other = fixture(
+      { requireMention: true, implicitMentions: implicit, channels: { "*": {} } },
+      "default",
+      messages,
+    );
+    const loud = await other.prepare();
+    expect(loud?.ctxPayload.SilentReplyPolicy).toBeUndefined();
+    expect(loud?.ackReactionPromise).not.toBeNull();
+  });
 });

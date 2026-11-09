@@ -125,3 +125,12 @@ describe("slack per-channel ackReaction", () => {
     expectSlackConfigValid({ channels: { C1: { ackReaction: "satellite_antenna" } } });
   });
 });
+
+describe("slack per-channel silentThreadReplies", () => {
+  it("accepts a boolean on a channel entry and rejects other types", () => {
+    expectSlackConfigValid({ channels: { C1: { silentThreadReplies: true } } });
+    expect(
+      SlackConfigSchema.safeParse({ channels: { C1: { silentThreadReplies: "yes" } } }).success,
+    ).toBe(false);
+  });
+});

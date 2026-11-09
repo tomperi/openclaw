@@ -57,6 +57,7 @@ import {
 import { resolveSessionStableReplyMode } from "./session-stable-reply-mode.js";
 import {
   isInternalSourceReplyChannel,
+  isAddressedTurn,
   resolveSourceReplyExpectation,
 } from "./source-reply-delivery-mode.js";
 import { shouldApplyStartupContext, buildSessionStartupContextPrelude } from "./startup-context.js";
@@ -151,12 +152,15 @@ export async function prepareReplyRunContext(params: RunPreparedReplyParams) {
     promptSessionCtx,
     ctx.SessionKey,
   );
-  const silentReplySettings = resolveSilentReplySettings({
+  const configuredSilentReplySettings = resolveSilentReplySettings({
     cfg,
     sessionKey: runtimePolicySessionKey,
     surface: promptSessionCtx.Surface ?? promptSessionCtx.Provider,
     conversationType: silentReplyConversationType,
   });
+  const silentReplySettings = promptSessionCtx.SilentReplyPolicy
+    ? { policy: promptSessionCtx.SilentReplyPolicy }
+    : configuredSilentReplySettings;
   const useFastReplyRuntime = shouldUseReplyFastTestRuntime({
     cfg,
     isFastTestEnv: isFastTestRuntimeEnv(),
@@ -189,7 +193,9 @@ export async function prepareReplyRunContext(params: RunPreparedReplyParams) {
   const typingMode = resolveTypingMode({
     configured: resolveAgentConfig(cfg, agentId)?.typingMode ?? agentCfg?.typingMode,
     isGroupChat,
-    wasMentioned: ctx.WasMentioned === true,
+    // With group silent replies on, a thread-participation turn may end silent: wait for text.
+    wasMentioned:
+      silentReplySettings.policy === "allow" ? isAddressedTurn(ctx) : ctx.WasMentioned === true,
     isHeartbeat,
     typingPolicy,
     suppressTyping,

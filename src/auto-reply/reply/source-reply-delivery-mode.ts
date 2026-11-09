@@ -29,8 +29,15 @@ export type SourceReplyDeliveryModeContext = Pick<
   | "CommandTurn"
   | "BotUsername"
   | "WasMentioned"
+  | "MentionSource"
+  | "SilentReplyPolicy"
   | "InputProvenance"
 >;
+
+/** True when the message tags the agent; a thread reply that reached it only through thread participation does not. */
+export function isAddressedTurn(ctx: Pick<MsgContext, "WasMentioned" | "MentionSource">): boolean {
+  return ctx.WasMentioned === true && ctx.MentionSource !== "implicit_thread";
+}
 
 export function isUnauthorizedTextSlashCommand(ctx: SourceReplyDeliveryModeContext): boolean {
   const commandTurn = resolveCommandTurnContext(ctx);
@@ -118,12 +125,13 @@ export function resolveSourceReplyExpectation(params: {
   });
   if (
     conversationType === "group" &&
-    params.ctx.WasMentioned !== true &&
-    resolveSilentReplySettings({
-      cfg: params.cfg,
-      surface: params.ctx.Surface ?? params.ctx.Provider,
-      conversationType: "group",
-    }).policy === "allow"
+    !isAddressedTurn(params.ctx) &&
+    (params.ctx.SilentReplyPolicy ??
+      resolveSilentReplySettings({
+        cfg: params.cfg,
+        surface: params.ctx.Surface ?? params.ctx.Provider,
+        conversationType: "group",
+      }).policy) === "allow"
   ) {
     return "optional";
   }

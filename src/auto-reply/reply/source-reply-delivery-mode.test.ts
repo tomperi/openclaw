@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { OpenClawConfig } from "../../config/types.openclaw.js";
 import type { CommandTurnContext } from "../command-turn-context.js";
 import {
+  isAddressedTurn,
   resolveSourceReplyDeliveryMode,
+  resolveSourceReplyExpectation,
   resolveSourceReplyVisibilityPolicy,
 } from "./source-reply-delivery-mode.js";
 
@@ -569,5 +571,69 @@ describe("resolveSourceReplyVisibilityPolicy", () => {
         deliverySuppressionReason: "sourceReplyDeliveryMode: message_tool_only",
       },
     );
+  });
+});
+
+describe("resolveSourceReplyExpectation", () => {
+  const silentGroupConfig = {
+    surfaces: { slack: { silentReply: { group: "allow" } } },
+  } as const satisfies OpenClawConfig;
+  const channelTurn = {
+    ChatType: "channel",
+    Surface: "slack",
+    SessionKey: "agent:archi-public:slack:channel:c1:thread:1.2",
+  } as const;
+
+  it("makes a thread-participation reply optional when group silent replies are allowed", () => {
+    expect(
+      resolveSourceReplyExpectation({
+        cfg: silentGroupConfig,
+        ctx: { ...channelTurn, WasMentioned: true, MentionSource: "implicit_thread" },
+      }),
+    ).toBe("optional");
+  });
+
+  it("keeps an explicit tag required even when group silent replies are allowed", () => {
+    expect(
+      resolveSourceReplyExpectation({
+        cfg: silentGroupConfig,
+        ctx: { ...channelTurn, WasMentioned: true, MentionSource: "explicit_bot" },
+      }),
+    ).toBe("required");
+  });
+
+  it("keeps a thread-participation reply required when group silent replies are off", () => {
+    expect(
+      resolveSourceReplyExpectation({
+        cfg: emptyConfig,
+        ctx: { ...channelTurn, WasMentioned: true, MentionSource: "implicit_thread" },
+      }),
+    ).toBe("required");
+  });
+
+  it("follows a per-turn channel policy over the configured surface policy", () => {
+    const implicit = {
+      ...channelTurn,
+      WasMentioned: true,
+      MentionSource: "implicit_thread",
+    } as const;
+    expect(
+      resolveSourceReplyExpectation({
+        cfg: emptyConfig,
+        ctx: { ...implicit, SilentReplyPolicy: "allow" },
+      }),
+    ).toBe("optional");
+    expect(
+      resolveSourceReplyExpectation({
+        cfg: emptyConfig,
+        ctx: { ...implicit, MentionSource: "explicit_bot", SilentReplyPolicy: "allow" },
+      }),
+    ).toBe("required");
+  });
+
+  it("does not count thread participation as addressing the agent", () => {
+    expect(isAddressedTurn({ WasMentioned: true, MentionSource: "implicit_thread" })).toBe(false);
+    expect(isAddressedTurn({ WasMentioned: true, MentionSource: "mention_pattern" })).toBe(true);
+    expect(isAddressedTurn({ WasMentioned: false })).toBe(false);
   });
 });

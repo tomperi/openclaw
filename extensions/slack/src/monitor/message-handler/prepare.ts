@@ -1097,8 +1097,18 @@ export async function prepareSlackMessage(params: {
     }) === "message_tool_only";
   const statusReactionsExplicitlyEnabled = cfg.messages?.statusReactions?.enabled === true;
   const isRoomEvent = inboundEventKind === "room_event";
+  const silentReplyPolicy =
+    isRoom && channelConfig?.silentThreadReplies === true ? "allow" : undefined;
+  // A thread reply that only follows the bot's participation may end silent: no ack for it.
+  const silentThreadTurn =
+    isRoom &&
+    mentionSource === "implicit_thread" &&
+    (silentReplyPolicy ??
+      cfg.surfaces?.slack?.silentReply?.group ??
+      cfg.agents?.defaults?.silentReply?.group) === "allow";
   const shouldAckReaction = Boolean(
     ackReaction &&
+    !silentThreadTurn &&
     shouldAckReactionGate({
       scope: cfg.messages?.ackReactionScope,
       inboundEventKind,
@@ -1503,6 +1513,7 @@ export async function prepareSlackMessage(params: {
             ImplicitMentionKinds:
               matchedImplicitMentionKinds.length > 0 ? [...matchedImplicitMentionKinds] : undefined,
             MentionSource: mentionSource,
+            SilentReplyPolicy: silentReplyPolicy,
           }
         : {}),
     },
