@@ -46,6 +46,11 @@ export const sqliteWorkerOwnerProbe = {
     module: { createSqliteWorkerOperationAdmission: typeof createSqliteWorkerOperationAdmission },
     intercept: (...args: [...Parameters<Admit>, Admit]) => void,
   ) {
+    const current = module.createSqliteWorkerOperationAdmission;
+    // A spy leaked by a timed-out test would otherwise become its own original.
+    if (vi.isMockFunction(current)) {
+      current.mockRestore();
+    }
     const create = module.createSqliteWorkerOperationAdmission;
     return vi
       .spyOn(module, "createSqliteWorkerOperationAdmission")
