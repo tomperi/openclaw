@@ -36,6 +36,7 @@ const workspaceEvents = [
   "agent_session_title_changed",
   "assistant_thread_started",
   "assistant_thread_context_changed",
+  "entity_details_requested",
 ];
 
 describe("Slack event registration", () => {

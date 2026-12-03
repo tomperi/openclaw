@@ -19,6 +19,7 @@ import {
   registerSlackChannelEvents,
   registerSlackChannelIdChangedEvent,
 } from "./events/channels.js";
+import { registerSlackEntityEvents } from "./events/entities.js";
 import { registerSlackInteractionEvents } from "./events/interactions.js";
 import { registerSlackMemberEvents } from "./events/members.js";
 import { registerSlackMessageEvents as registerSlackMessageEventHandlers } from "./events/messages.js";
@@ -422,4 +423,5 @@ export function registerSlackWorkspaceEvents(params: {
     }
   });
   registerSlackAssistantEvents({ ctx, trackEvent });
+  registerSlackEntityEvents({ ctx, trackEvent });
 }
