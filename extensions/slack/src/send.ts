@@ -30,7 +30,7 @@ import type { SlackTokenSource } from "./accounts.js";
 import { resolveSlackAccount, resolveSlackOperationToken } from "./accounts.js";
 import type { SlackAuthoredTextPlacement } from "./authored-text.js";
 import { buildSlackCompleteBlocksFallbackText } from "./blocks-fallback.js";
-import { validateSlackBlocksArray } from "./blocks-input.js";
+import { resolveSlackSendBlocks, validateSlackBlocksArray } from "./blocks-input.js";
 import {
   postSlackMessageBestEffort,
   rethrowSlackPermanentOutboundApiRejection,
@@ -818,7 +818,7 @@ export async function sendMessageSlack(
     throw new Error("invalid_enterprise_slack_listener_scope");
   }
   const parsedRecipient = eventScope ? parseEnterpriseEventRecipient(to) : parseRecipient(to);
-  const blocks = options.blocks == null ? undefined : validateSlackBlocksArray(options.blocks);
+  const { blocks, autoMarkdownText } = resolveSlackSendBlocks(options, trimmedMessage);
   if (!normalizedMessage && !options.mediaUrl && !blocks) {
     throw new Error("Slack send requires text, blocks, or media");
   }
@@ -957,7 +957,7 @@ export async function sendMessageSlack(
             "slack send: native data accessibility exceeds hard limit, using text fallback",
           );
         } else {
-          let accessibilityText = orderedBlockDeliveryPlan?.accessibilityText;
+          let accessibilityText = autoMarkdownText ?? orderedBlockDeliveryPlan?.accessibilityText;
           if (accessibilityText === undefined) {
             const fallback = buildSlackCompleteBlocksFallbackText(blocks);
             accessibilityText = truncateSlackText(

@@ -1,4 +1,6 @@
 import type { Block, KnownBlock } from "@slack/web-api";
+import { markdownToSlackMrkdwnChunks } from "./format.js";
+import { SLACK_MARKDOWN_BLOCK_TEXT_MAX, shouldUseSlackMarkdownBlock } from "./markdown-block.js";
 
 export const SLACK_MAX_BLOCKS = 50;
 
@@ -38,4 +40,36 @@ export function parseSlackBlocksInput(raw: unknown): (Block | KnownBlock)[] | un
   }
   const parsed = typeof raw === "string" ? parseBlocksJson(raw) : raw;
   return validateSlackBlocksArray(parsed);
+}
+
+/**
+ * Validated caller blocks, or a native `markdown` block for list-bearing text so Slack renders
+ * nested lists; `autoMarkdownText` is then the converted mrkdwn fallback for notifications.
+ */
+export function resolveSlackSendBlocks(
+  options: {
+    blocks?: unknown;
+    mediaUrl?: string;
+    textIsSlackMrkdwn?: boolean;
+    textIsSlackPlainText?: boolean;
+    literalText?: boolean;
+  },
+  text: string,
+): { blocks?: (Block | KnownBlock)[]; autoMarkdownText?: string } {
+  if (options.blocks != null) {
+    return { blocks: validateSlackBlocksArray(options.blocks) };
+  }
+  const autoUpgrade =
+    !options.mediaUrl &&
+    !options.textIsSlackMrkdwn &&
+    !options.textIsSlackPlainText &&
+    !options.literalText &&
+    shouldUseSlackMarkdownBlock(text);
+  if (!autoUpgrade) {
+    return {};
+  }
+  return {
+    blocks: [{ type: "markdown", text } as unknown as Block],
+    autoMarkdownText: markdownToSlackMrkdwnChunks(text, SLACK_MARKDOWN_BLOCK_TEXT_MAX).join("\n"),
+  };
 }
