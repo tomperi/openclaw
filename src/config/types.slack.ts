@@ -37,6 +37,8 @@ export type SlackChannelConfig = Omit<CommonChannelGroupConfig, "allowFrom"> & {
   users?: Array<string | number>;
   /** Ack reaction for this channel; an empty string disables the ack here. */
   ackReaction?: string;
+  /** Let the agent stay silent on thread replies that reach it only through thread participation. */
+  silentThreadReplies?: boolean;
   /** Slack presence polling and agent wake mode for this channel. */
   presenceEvents?: SlackPresenceEventsConfig;
 };

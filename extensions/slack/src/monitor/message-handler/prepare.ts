@@ -73,7 +73,7 @@ import { escapeSlackMrkdwn } from "../mrkdwn.js";
 import { resolveSlackRoomContextHints } from "../room-context.js";
 import { resolveSlackThreadStarter, type SlackThreadStarter } from "../thread.js";
 import { qualifySlackRoutePeerId } from "../workspace-routing.js";
-import { slackChannelAckReaction } from "./channel-overrides.js";
+import { slackChannelAckReaction, slackSilentThreadReplies } from "./channel-overrides.js";
 import {
   discardSlackPreflightMedia,
   findSlackPreflightAudioFile,
@@ -953,8 +953,10 @@ export async function prepareSlackMessage(params: {
     }) === "message_tool_only";
   const statusReactionsExplicitlyEnabled = cfg.messages?.statusReactions?.enabled === true;
   const isRoomEvent = inboundEventKind === "room_event";
+  const silentThread = slackSilentThreadReplies(channelConfig, isRoom, mentionSource);
   const shouldAckReaction = Boolean(
     ackReaction &&
+    !silentThread.silentTurn &&
     shouldAckReactionGate({
       scope: cfg.messages?.ackReactionScope,
       inboundEventKind,
@@ -1338,6 +1340,7 @@ export async function prepareSlackMessage(params: {
             ImplicitMentionKinds:
               matchedImplicitMentionKinds.length > 0 ? [...matchedImplicitMentionKinds] : undefined,
             MentionSource: mentionSource,
+            SilentReplyPolicy: silentThread.policy,
           }
         : {}),
     },

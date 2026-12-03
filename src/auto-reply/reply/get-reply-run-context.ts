@@ -194,7 +194,10 @@ export async function prepareReplyRunContext(params: RunPreparedReplyParams) {
   const typingMode = resolveTypingMode({
     configured: resolveAgentConfig(cfg, agentId)?.typingMode ?? agentCfg?.typingMode,
     isGroupChat,
-    wasMentioned: ctx.WasMentioned === true,
+    // A channel's silent thread turn may end without a reply: hold typing until text.
+    wasMentioned:
+      ctx.WasMentioned === true &&
+      !(ctx.SilentReplyPolicy === "allow" && ctx.MentionSource === "implicit_thread"),
     typingPolicy,
     suppressTyping,
     sourceReplyDeliveryMode,

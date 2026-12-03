@@ -7,7 +7,10 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mergeSlackAccountConfig } from "../../accounts.js";
 import { SlackConfigSchema } from "../../config-schema.js";
-import { clearSlackThreadParticipationCache } from "../../sent-thread-cache.js";
+import {
+  clearSlackThreadParticipationCache,
+  recordSlackThreadParticipation,
+} from "../../sent-thread-cache.js";
 import type { SlackMessageEvent } from "../../types.js";
 import { prepareSlackMessage } from "./prepare.js";
 import {
@@ -26,7 +29,11 @@ afterEach(() => {
 type SlackConfig = NonNullable<NonNullable<OpenClawConfig["channels"]>["slack"]>;
 let caseId = 0;
 
-function fixture(slack: SlackConfig, messages?: OpenClawConfig["messages"]) {
+function fixture(
+  slack: SlackConfig,
+  messages?: OpenClawConfig["messages"],
+  overrides: Partial<SlackMessageEvent> = {},
+) {
   const ts = `${1800000000 + caseId++}.000001`;
   const cfg: OpenClawConfig = {
     session: { store: store.makeTmpStorePath().storePath },
@@ -55,6 +62,7 @@ function fixture(slack: SlackConfig, messages?: OpenClawConfig["messages"]) {
     user: "U1",
     ts,
     text: "<@B1> hi",
+    ...overrides,
   };
   const prepare = () => prepareSlackMessage({ ctx, account, message, opts: { source: "message" } });
   return { message, prepare };
@@ -85,5 +93,54 @@ describe("per-channel ackReaction", () => {
 
     const inherited = await fixture({ channels: { C123: {} } }, messages).prepare();
     expect(inherited?.ackReactionValue).toBe("eyes");
+  });
+});
+
+describe("per-channel silentThreadReplies", () => {
+  const messages = { ackReaction: "eyes", ackReactionScope: "all" } as const;
+  const implicitMentions = { replyToBot: true, threadParticipation: true };
+  const threadReply = (thread: string) => ({
+    text: "Continue here",
+    thread_ts: thread,
+    ts: `${thread}1`,
+    parent_user_id: "B1",
+  });
+
+  it("validates a boolean on a channel entry", () => {
+    expect(
+      SlackConfigSchema.safeParse({ channels: { C1: { silentThreadReplies: true } } }).success,
+    ).toBe(true);
+    expect(
+      SlackConfigSchema.safeParse({ channels: { C1: { silentThreadReplies: "yes" } } }).success,
+    ).toBe(false);
+  });
+
+  it("lets untagged thread replies end silent only in channels that opt in", async () => {
+    const optIn = {
+      requireMention: true,
+      implicitMentions,
+      channels: { C123: { silentThreadReplies: true } },
+    };
+    recordSlackThreadParticipation("default", "C123", "1800000100.000000");
+    const silent = await fixture(optIn, messages, threadReply("1800000100.000000")).prepare();
+    expect(silent?.ctxPayload.MentionSource).toBe("implicit_thread");
+    expect(silent?.ctxPayload.SilentReplyPolicy).toBe("allow");
+    expect(silent?.ackReactionPromise).toBeNull();
+
+    const tagged = await fixture(optIn, messages, {
+      ...threadReply("1800000100.000000"),
+      text: "<@B1> Continue here",
+    }).prepare();
+    expect(tagged?.ctxPayload.MentionSource).toBe("explicit_bot");
+    expect(tagged?.ackReactionPromise).not.toBeNull();
+
+    recordSlackThreadParticipation("default", "C123", "1800000200.000000");
+    const loud = await fixture(
+      { requireMention: true, implicitMentions, channels: { "*": {} } },
+      messages,
+      threadReply("1800000200.000000"),
+    ).prepare();
+    expect(loud?.ctxPayload.SilentReplyPolicy).toBeUndefined();
+    expect(loud?.ackReactionPromise).not.toBeNull();
   });
 });

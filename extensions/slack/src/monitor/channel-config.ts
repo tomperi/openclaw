@@ -104,6 +104,7 @@ export function resolveSlackChannelConfig(params: {
     systemPrompt: firstDefined(resolved.systemPrompt, fallback?.systemPrompt),
     presenceEvents: firstDefined(resolved.presenceEvents, fallback?.presenceEvents),
     ackReaction: firstDefined(resolved.ackReaction, fallback?.ackReaction),
+    silentThreadReplies: firstDefined(resolved.silentThreadReplies, fallback?.silentThreadReplies),
   };
   return applyChannelMatchMeta(result, match);
 }

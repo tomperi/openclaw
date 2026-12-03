@@ -49,6 +49,7 @@ const SlackChannelSchema = buildGroupEntrySchema(
     users: z.array(z.union([z.string(), z.number()])).optional(),
     presenceEvents: SlackPresenceEventsSchema.optional(),
     ackReaction: z.string().optional(),
+    silentThreadReplies: z.boolean().optional(),
   },
   { omit: ["allowFrom"] },
 );

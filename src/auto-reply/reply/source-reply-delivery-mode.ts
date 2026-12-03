@@ -31,6 +31,7 @@ export type SourceReplyDeliveryModeContext = Pick<
   | "BotUsername"
   | "WasMentioned"
   | "MentionSource"
+  | "SilentReplyPolicy"
   | "InputProvenance"
 >;
 
@@ -134,11 +135,12 @@ export function resolveSourceReplyExpectation(params: {
     conversationType === "group" &&
     // Thread participation admits the message but does not explicitly request a reply.
     (params.ctx.WasMentioned !== true || params.ctx.MentionSource === "implicit_thread") &&
-    resolveSilentReplySettings({
-      cfg: params.cfg,
-      surface: params.ctx.Surface ?? params.ctx.Provider,
-      conversationType: "group",
-    }).policy === "allow"
+    (params.ctx.SilentReplyPolicy ??
+      resolveSilentReplySettings({
+        cfg: params.cfg,
+        surface: params.ctx.Surface ?? params.ctx.Provider,
+        conversationType: "group",
+      }).policy) === "allow"
   ) {
     return "optional";
   }

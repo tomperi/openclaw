@@ -10,6 +10,7 @@ import type { GatewayUiCommandTarget } from "../gateway/ui-command-target.types.
 import type { LegacyMediaContextKey, MediaFact } from "../media/media-facts.js";
 import type { PluginHookChannelContext } from "../plugins/hook-channel-context.types.js";
 import type { InputProvenance } from "../sessions/input-provenance.js";
+import type { SilentReplyPolicy } from "../shared/silent-reply-policy.js";
 import type { CommandTurnContext } from "./command-turn-context.js";
 import type { CommandArgs } from "./commands-args.types.js";
 import type { GroupThreadMentionFacts } from "./group-thread.types.js";
@@ -370,6 +371,8 @@ export type MsgContext = Partial<CanonicalInboundText> & {
   ImplicitMentionKinds?: string[];
   /** Provider-native source that caused the current mention decision. */
   MentionSource?: MentionSource;
+  /** Per-turn silent-reply policy set by the channel; overrides the configured surface policy. */
+  SilentReplyPolicy?: SilentReplyPolicy;
   CommandAuthorized?: boolean;
   CommandTurn?: CommandTurnContext;
   CommandSource?: "text" | "native";

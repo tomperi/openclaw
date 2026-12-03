@@ -1,5 +1,6 @@
 import { resolveAckReaction } from "openclaw/plugin-sdk/channel-feedback";
 import type { OpenClawConfig } from "openclaw/plugin-sdk/config-contracts";
+import type { FinalizedMsgContext } from "openclaw/plugin-sdk/reply-runtime";
 import type { SlackChannelConfigResolved } from "../channel-config.js";
 
 type ChannelConfig = SlackChannelConfigResolved | null | undefined;
@@ -16,4 +17,19 @@ export function slackChannelAckReaction(
     return channelAck.trim();
   }
   return resolveAckReaction(cfg, agentId, { channel: "slack", accountId });
+}
+
+/**
+ * A room with `silentThreadReplies` lets an untagged thread reply (thread participation only) end
+ * silent: the turn carries `SilentReplyPolicy: "allow"` and gets no ack reaction.
+ */
+export function slackSilentThreadReplies(
+  channelConfig: ChannelConfig,
+  isRoom: boolean,
+  mentionSource: FinalizedMsgContext["MentionSource"],
+): { policy?: "allow"; silentTurn: boolean } {
+  if (!isRoom || channelConfig?.silentThreadReplies !== true) {
+    return { silentTurn: false };
+  }
+  return { policy: "allow", silentTurn: mentionSource === "implicit_thread" };
 }
