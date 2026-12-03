@@ -1,7 +1,4 @@
-import {
-  resolveAckReaction,
-  shouldAckReaction as shouldAckReactionGate,
-} from "openclaw/plugin-sdk/channel-feedback";
+import { shouldAckReaction as shouldAckReactionGate } from "openclaw/plugin-sdk/channel-feedback";
 import {
   buildChannelInboundEventContext,
   buildMentionRegexes,
@@ -76,6 +73,7 @@ import { escapeSlackMrkdwn } from "../mrkdwn.js";
 import { resolveSlackRoomContextHints } from "../room-context.js";
 import { resolveSlackThreadStarter, type SlackThreadStarter } from "../thread.js";
 import { qualifySlackRoutePeerId } from "../workspace-routing.js";
+import { slackChannelAckReaction } from "./channel-overrides.js";
 import {
   discardSlackPreflightMedia,
   findSlackPreflightAudioFile,
@@ -946,10 +944,7 @@ export async function prepareSlackMessage(params: {
         rawBody,
       })
     : rawBody;
-  const ackReaction = resolveAckReaction(cfg, route.agentId, {
-    channel: "slack",
-    accountId: account.accountId,
-  });
+  const ackReaction = slackChannelAckReaction(cfg, route.agentId, account.accountId, channelConfig);
   const ackReactionValue = ackReaction ?? "";
   const sourceRepliesAreToolOnly =
     resolveChannelMessageSourceReplyDeliveryMode({

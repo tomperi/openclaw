@@ -1,0 +1,89 @@
+import type { App } from "@slack/bolt";
+import type { OpenClawConfig } from "openclaw/plugin-sdk/config-contracts";
+import {
+  clearRuntimeConfigSnapshot,
+  setRuntimeConfigSnapshot,
+} from "openclaw/plugin-sdk/runtime-config-snapshot";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mergeSlackAccountConfig } from "../../accounts.js";
+import { SlackConfigSchema } from "../../config-schema.js";
+import { clearSlackThreadParticipationCache } from "../../sent-thread-cache.js";
+import type { SlackMessageEvent } from "../../types.js";
+import { prepareSlackMessage } from "./prepare.js";
+import {
+  createInboundSlackTestContext,
+  createSlackSessionStoreFixture,
+  createSlackTestAccount,
+} from "./prepare.test-helpers.js";
+
+const store = createSlackSessionStoreFixture("slack-channel-overrides-");
+beforeEach(() => clearSlackThreadParticipationCache());
+afterEach(() => {
+  clearRuntimeConfigSnapshot();
+  vi.restoreAllMocks();
+});
+
+type SlackConfig = NonNullable<NonNullable<OpenClawConfig["channels"]>["slack"]>;
+let caseId = 0;
+
+function fixture(slack: SlackConfig, messages?: OpenClawConfig["messages"]) {
+  const ts = `${1800000000 + caseId++}.000001`;
+  const cfg: OpenClawConfig = {
+    session: { store: store.makeTmpStorePath().storePath },
+    messages,
+    channels: { slack: { enabled: true, groupPolicy: "open", ...slack } },
+  };
+  setRuntimeConfigSnapshot(cfg, cfg);
+  const config = mergeSlackAccountConfig(cfg, "default");
+  const account = createSlackTestAccount(config);
+  const ctx = createInboundSlackTestContext({
+    cfg,
+    defaultRequireMention: config.requireMention,
+    channelsConfig: config.channels,
+    groupPolicy: config.groupPolicy,
+    appClient: {
+      conversations: { replies: vi.fn().mockResolvedValue({ messages: [] }) },
+      reactions: { add: vi.fn().mockResolvedValue({ ok: true }) },
+    } as unknown as App["client"],
+  });
+  ctx.resolveUserName = async () => ({ name: "Synthetic sender" });
+  ctx.resolveChannelName = async () => ({ name: "synthetic-room", type: "channel" });
+  const message: SlackMessageEvent = {
+    type: "message",
+    channel: "C123",
+    channel_type: "channel",
+    user: "U1",
+    ts,
+    text: "<@B1> hi",
+  };
+  const prepare = () => prepareSlackMessage({ ctx, account, message, opts: { source: "message" } });
+  return { message, prepare };
+}
+
+describe("per-channel ackReaction", () => {
+  const messages = { ackReaction: "eyes", ackReactionScope: "all" } as const;
+
+  it("validates on a channel entry, including the empty string", () => {
+    expect(SlackConfigSchema.safeParse({ channels: { C1: { ackReaction: "" } } }).success).toBe(
+      true,
+    );
+    expect(SlackConfigSchema.safeParse({ channels: { C1: { ackReaction: 1 } } }).success).toBe(
+      false,
+    );
+  });
+
+  it("disables the ack with an empty value, overrides it with a name, else falls through", async () => {
+    const disabled = await fixture({ channels: { C123: { ackReaction: "" } } }, messages).prepare();
+    expect(disabled?.ackReactionValue).toBe("");
+    expect(disabled?.ackReactionPromise).toBeNull();
+
+    const overridden = await fixture(
+      { channels: { C123: { ackReaction: "satellite_antenna" } } },
+      messages,
+    ).prepare();
+    expect(overridden?.ackReactionValue).toBe("satellite_antenna");
+
+    const inherited = await fixture({ channels: { C123: {} } }, messages).prepare();
+    expect(inherited?.ackReactionValue).toBe("eyes");
+  });
+});
