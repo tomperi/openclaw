@@ -111,6 +111,30 @@ describe("registerSlackEntityEvents", () => {
     expect(dispatchMock.mock.calls[0][0].ctx.accountId).toBe("reloaded");
   });
 
+  it("does not dispatch for a sender the conversation denies", async () => {
+    const harness = createHarness({ dmPolicy: "disabled" });
+    registerSlackEntityEvents({ ctx: harness.ctx });
+    await harness.getHandler("entity_details_requested")?.({ event: makeEvent(), body: {} });
+
+    expect(dispatchMock).not.toHaveBeenCalled();
+  });
+
+  it("drops the event when the runtime policy changed during authorization", async () => {
+    const harness = createHarness();
+    harness.ctx.isRuntimePolicyCurrent = () => false;
+    registerSlackEntityEvents({ ctx: harness.ctx });
+    await harness.getHandler("entity_details_requested")?.({ event: makeEvent(), body: {} });
+
+    expect(dispatchMock).not.toHaveBeenCalled();
+  });
+
+  it("gives read-only detail panels no conversation-binding authority", async () => {
+    const { handler } = install();
+    await handler({ event: makeEvent(), body: {} });
+
+    expect(dispatchMock.mock.calls[0][0].ctx.auth.isAuthorizedSender).toBe(false);
+  });
+
   it("logs when no plugin owns the namespace", async () => {
     dispatchMock.mockResolvedValue({ matched: false, handled: false, duplicate: false });
     const { handler, log } = install();

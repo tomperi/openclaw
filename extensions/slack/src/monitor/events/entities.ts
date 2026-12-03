@@ -51,6 +51,13 @@ export async function handleSlackEntityDetailsRequested(params: {
       channelId: event.channel,
       eventScope,
     });
+    if (!auth.allowed) {
+      ctx.runtime.log?.(`slack:entity_details drop reason=${auth.reason ?? "sender-not-allowed"}`);
+      return;
+    }
+    if (!ctx.isRuntimePolicyCurrent()) {
+      return;
+    }
     const interactionId = ["entity", event.channel, event.message_ts, event.user, event.event_ts]
       .filter(Boolean)
       .join(":");
@@ -66,7 +73,8 @@ export async function handleSlackEntityDetailsRequested(params: {
         threadId: event.thread_ts,
         senderId: event.user,
         senderUsername: undefined,
-        auth: { isAuthorizedSender: auth.allowed },
+        // Detail panels are read-only: never hand them conversation-binding authority.
+        auth: { isAuthorizedSender: false },
         interaction: {
           kind: "entity_details_requested",
           externalRef: { id: refId, type: refType },
