@@ -697,8 +697,7 @@ export function createEmbeddedRunAuthController(params: EmbeddedRunAuthControlle
         params.provider === "openai" &&
         state.lastProfileId &&
         state.apiKeyInfo?.mode === "oauth" &&
-        state.apiKeyInfo.authFlow === "chatgpt-token-sharing" &&
-        /\btoken_expired\b|\bauthentication token is expired\b/iu.test(errorText)
+        /\btoken_expired\b|\bauthentication token (?:is|has) expired\b/iu.test(errorText)
       ) {
         await applyApiKeyInfo(state.lastProfileId, state.profileIndex, true);
       } else {

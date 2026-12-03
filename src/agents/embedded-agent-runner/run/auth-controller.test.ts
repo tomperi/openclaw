@@ -312,7 +312,6 @@ it.each([false, true])(
 
 it.each([
   ["openai", "api-key", undefined, "401 token_expired"],
-  ["openai", "oauth", undefined, "401 token_expired"],
   ["custom-openai", "oauth", "chatgpt-token-sharing", "401 token_expired"],
   ["openai", "oauth", "chatgpt-token-sharing", "401 invalid api key"],
 ] satisfies [string, string, string | undefined, string][])(
