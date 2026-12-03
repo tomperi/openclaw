@@ -333,7 +333,7 @@ it.each(["plain", "rendered", "unsorted"] as const)(
 );
 
 it("handles empty parent with nested items", () => {
-  expect(markdownToIR("-\n  - Nested only\n- Normal").text).toContain("  • Nested only");
+  expect(markdownToIR("-\n  - Nested only\n- Normal").text).toContain("  ◦ Nested only");
 });
 
 it.each<[string, string, Parameters<typeof markdownToIR>[1]?]>([
@@ -343,7 +343,7 @@ it.each<[string, string, Parameters<typeof markdownToIR>[1]?]>([
   ["1. a\n   # b\n   c\n2. d", "1. a\nb\n\nc\n2. d"],
   ["- > a\n  >\n  > b\n- c", "• a\n\nb\n• c"],
   ["- a\n\n  b\n- c", "• a\n\nb\n\n• c"],
-  ["- a\n\n  - b\n\n- c", "• a\n\n  • b\n• c"],
+  ["- a\n\n  - b\n\n- c", "• a\n\n  ◦ b\n• c"],
 ])("preserves block/list paragraph spacing in %j", (markdown, expected, options) => {
   expect(markdownToIR(markdown, options).text).toBe(expected);
 });

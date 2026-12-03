@@ -140,10 +140,10 @@ describe("Telegram formatting", () => {
         `2${marker} Checklist:\n\n  • Sample A.\n  • Sample B.\n3${marker} Next:`,
         "2. Checklist:\n\n• Sample A.\n• Sample B.\n\n3. Next:",
       ],
-      [`1${marker} Parent\n   - Child\n2${marker} Next`, "1. Parent\n  • Child\n2. Next"],
+      [`1${marker} Parent\n   - Child\n2${marker} Next`, "1. Parent\n  ◦ Child\n2. Next"],
       [
         `1${marker} Install\n   - run setup\n   - check version\n2${marker} Configure\n   • edit config\n3${marker} Start`,
-        "1. Install\n  • run setup\n  • check version\n2. Configure\n• edit config\n3. Start",
+        "1. Install\n  ◦ run setup\n  ◦ check version\n2. Configure\n• edit config\n3. Start",
       ],
     ] as const) {
       expect(markdownToTelegramHtml(input)).toBe(expected);

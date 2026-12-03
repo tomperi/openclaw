@@ -41,6 +41,7 @@ import {
   type MarkdownStyle,
   type MarkdownStyleSpan,
 } from "./ir-spans.js";
+import { listBullet } from "./list-bullet.js";
 import { renderMarkdownCodeTable, renderMarkdownTableBullets } from "./table-layout.js";
 import type { MarkdownTableMode } from "./types.js";
 
@@ -646,9 +647,8 @@ function appendListPrefix(
   }
   top.index += 1;
   const itemStart = state.text.length;
-  const indent = "  ".repeat(Math.max(0, stack.length - 1));
-  const prefix = top.type === "ordered" ? `${top.index}. ` : "• ";
-  state.text += indent;
+  const prefix = top.type === "ordered" ? `${top.index}. ` : listBullet(stack.length);
+  state.text += "  ".repeat(Math.max(0, stack.length - 1));
   const markerStart = state.text.length;
   state.text += prefix;
   return {
