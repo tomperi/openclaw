@@ -699,7 +699,14 @@ export function createEmbeddedRunAuthController(params: EmbeddedRunAuthControlle
         state.apiKeyInfo?.mode === "oauth" &&
         /\btoken_expired\b|\bauthentication token (?:is|has) expired\b/iu.test(errorText)
       ) {
+        const bearer = (key?: string) =>
+          key ? unwrapSecretSentinelsForProviderEgress(key, "provider request auth") : undefined;
+        const rejected = bearer(state.apiKeyInfo.apiKey);
         await applyApiKeyInfo(state.lastProfileId, state.profileIndex, true);
+        const refreshed = bearer(state.apiKeyInfo?.apiKey);
+        if (!refreshed || refreshed === rejected) {
+          return false;
+        }
       } else {
         return false;
       }

@@ -88,3 +88,21 @@ it.each([
     await expect(run.maybeRefreshRuntimeAuthForAuthError(error, true)).resolves.toBe(false);
   },
 );
+
+it("does not replay the request when the forced refresh returns the rejected token", async () => {
+  mocks.getApiKeyForModelCore.mockResolvedValue({
+    apiKey: "synthetic-same-access",
+    mode: "oauth" as const,
+    profileId: "openai:device-login",
+    source: "profile",
+  });
+  const run = controller();
+  await run.initializeAuthProfile();
+
+  await expect(
+    run.maybeRefreshRuntimeAuthForAuthError("401 Your authentication token has expired.", false),
+  ).resolves.toBe(false);
+  expect(mocks.getApiKeyForModelCore).toHaveBeenLastCalledWith(
+    expect.objectContaining({ forceRefresh: true }),
+  );
+});
