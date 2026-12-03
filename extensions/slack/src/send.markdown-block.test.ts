@@ -50,4 +50,38 @@ describe("sendMessageSlack markdown-block auto-upgrade", () => {
       expect(blocks.some((block) => block.type === "markdown")).toBe(false);
     }
   });
+
+  it("keeps the fallback text within Slack's text limit for a long list", async () => {
+    await send(`- item\n${"a".repeat(9000)}`);
+
+    const payload = postedMessage();
+    expect(payload.blocks).toHaveLength(1);
+    expect(String(payload.text).length).toBeLessThanOrEqual(8000);
+  });
+
+  it("posts the markdown block for monitor replies that set authoredTextPlacement", async () => {
+    await send("Summary:\n- one\n  - two", { authoredTextPlacement: "outside-blocks" });
+
+    const payload = postedMessage();
+    expect(payload.blocks).toStrictEqual([{ type: "markdown", text: "Summary:\n- one\n  - two" }]);
+    expect(payload.mrkdwn).toBeUndefined();
+  });
+
+  it("falls back to plain text when Slack rejects the markdown block", async () => {
+    client.chat.postMessage
+      .mockRejectedValueOnce(
+        Object.assign(new Error("invalid_blocks"), { data: { error: "invalid_blocks" } }),
+      )
+      .mockResolvedValue({ ok: true, ts: "171234.567", channel: "C123" });
+    await send("- one\n  - two");
+
+    expect(client.chat.postMessage).toHaveBeenCalledTimes(2);
+    expect(client.chat.postMessage.mock.calls[1]![0].blocks).toBeUndefined();
+  });
+
+  it("never upgrades a mutable preview", async () => {
+    await send("- one\n  - two", { autoMarkdownBlock: false });
+
+    expect(postedMessage().blocks).toBeUndefined();
+  });
 });

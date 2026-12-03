@@ -1,6 +1,8 @@
 import type { Block, KnownBlock } from "@slack/web-api";
 import { markdownToSlackMrkdwnChunks } from "./format.js";
-import { SLACK_MARKDOWN_BLOCK_TEXT_MAX, shouldUseSlackMarkdownBlock } from "./markdown-block.js";
+import { SLACK_TEXT_LIMIT } from "./limits.js";
+import { shouldUseSlackMarkdownBlock } from "./markdown-block.js";
+import { truncateSlackText } from "./truncate.js";
 
 export const SLACK_MAX_BLOCKS = 50;
 
@@ -53,6 +55,7 @@ export function resolveSlackSendBlocks(
     textIsSlackMrkdwn?: boolean;
     textIsSlackPlainText?: boolean;
     literalText?: boolean;
+    autoMarkdownBlock?: false;
   },
   text: string,
 ): { blocks?: (Block | KnownBlock)[]; autoMarkdownText?: string } {
@@ -64,12 +67,16 @@ export function resolveSlackSendBlocks(
     !options.textIsSlackMrkdwn &&
     !options.textIsSlackPlainText &&
     !options.literalText &&
+    options.autoMarkdownBlock !== false &&
     shouldUseSlackMarkdownBlock(text);
   if (!autoUpgrade) {
     return {};
   }
   return {
     blocks: [{ type: "markdown", text } as unknown as Block],
-    autoMarkdownText: markdownToSlackMrkdwnChunks(text, SLACK_MARKDOWN_BLOCK_TEXT_MAX).join("\n"),
+    autoMarkdownText: truncateSlackText(
+      markdownToSlackMrkdwnChunks(text, SLACK_TEXT_LIMIT).join("\n"),
+      SLACK_TEXT_LIMIT,
+    ),
   };
 }

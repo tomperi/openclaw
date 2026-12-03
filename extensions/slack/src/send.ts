@@ -103,6 +103,7 @@ type SlackSendOpts = {
   token?: string;
   accountId?: string;
   mediaUrl?: string;
+  autoMarkdownBlock?: false;
   forceDocument?: boolean;
   mediaAccess?: OutboundMediaAccess;
   uploadFileName?: string;
@@ -893,7 +894,7 @@ export async function sendMessageSlack(
         SLACK_TEXT_LIMIT,
       );
       const usesOrderedBlockAccessibility = Boolean(
-        blocks && (hasNativeData || opts.authoredTextPlacement !== undefined),
+        blocks && !autoMarkdownText && (hasNativeData || opts.authoredTextPlacement !== undefined),
       );
       // Slack may auto-split over-limit text while returning only one timestamp.
       // Plan explicit chunks so every delivered part remains in the receipt.
@@ -986,7 +987,7 @@ export async function sendMessageSlack(
               ...(usesOrderedBlockAccessibility ? { mrkdwn: false } : {}),
             });
           } catch (error) {
-            if (!hasNativeData || !isSlackInvalidBlocksError(error)) {
+            if (!(hasNativeData || autoMarkdownText) || !isSlackInvalidBlocksError(error)) {
               throw error;
             }
             logVerbose("slack send: native data rejected, delivering complete text fallback");

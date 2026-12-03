@@ -112,6 +112,13 @@ describe("createSlackDraftStream", () => {
     expect(vi.mocked(send).mock.calls.at(-1)?.[1]).toBe("_then I’ll check the key releases._");
   });
 
+  it("posts a list-bearing first preview without a markdown block that later edits could not replace", async () => {
+    const { stream, send } = createDraftStreamHarness();
+    await publish(stream, "- step one");
+
+    expect(send.mock.calls[0]?.[2]).toMatchObject({ autoMarkdownBlock: false });
+  });
+
   it("uses the enterprise event client for draft writes", async () => {
     const client = {} as NonNullable<DraftStreamParams["eventScope"]>["client"];
     const eventScope = { teamId: "T_TEST", client };
