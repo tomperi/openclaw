@@ -28,8 +28,12 @@ export function slackSilentThreadReplies(
   isRoom: boolean,
   mentionSource: FinalizedMsgContext["MentionSource"],
 ): { policy?: "allow"; silentTurn: boolean } {
-  if (!isRoom || channelConfig?.silentThreadReplies !== true) {
+  if (
+    !isRoom ||
+    channelConfig?.silentThreadReplies !== true ||
+    mentionSource !== "implicit_thread"
+  ) {
     return { silentTurn: false };
   }
-  return { policy: "allow", silentTurn: mentionSource === "implicit_thread" };
+  return { policy: "allow", silentTurn: true };
 }

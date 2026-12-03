@@ -132,6 +132,7 @@ describe("per-channel silentThreadReplies", () => {
       text: "<@B1> Continue here",
     }).prepare();
     expect(tagged?.ctxPayload.MentionSource).toBe("explicit_bot");
+    expect(tagged?.ctxPayload.SilentReplyPolicy).toBeUndefined();
     expect(tagged?.ackReactionPromise).not.toBeNull();
 
     recordSlackThreadParticipation("default", "C123", "1800000200.000000");
@@ -142,5 +143,21 @@ describe("per-channel silentThreadReplies", () => {
     ).prepare();
     expect(loud?.ctxPayload.SilentReplyPolicy).toBeUndefined();
     expect(loud?.ackReactionPromise).not.toBeNull();
+  });
+
+  it("covers a reply admitted only by thread participation, not a top-level message", async () => {
+    const optIn = { implicitMentions, channels: { C123: { silentThreadReplies: true } } };
+    recordSlackThreadParticipation("default", "C123", "1800000300.000000");
+    const participation = await fixture({ ...optIn, requireMention: true }, messages, {
+      ...threadReply("1800000300.000000"),
+      parent_user_id: "U2",
+    }).prepare();
+    expect(participation?.ctxPayload.MentionSource).toBe("implicit_thread");
+    expect(participation?.ctxPayload.SilentReplyPolicy).toBe("allow");
+
+    const topLevel = await fixture({ ...optIn, requireMention: false }, messages, {
+      text: "plain question",
+    }).prepare();
+    expect(topLevel?.ctxPayload.SilentReplyPolicy).toBeUndefined();
   });
 });
