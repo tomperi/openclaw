@@ -101,6 +101,16 @@ describe("registerSlackEntityEvents", () => {
     expect(dispatchMock.mock.calls[0][0].teamId).toBe("T111");
   });
 
+  it("uses the current runtime context, not the one captured at registration", async () => {
+    const harness = createHarness();
+    const current = { ...harness.ctx, accountId: "reloaded" };
+    harness.ctx.readRuntimeContext = async () => current;
+    registerSlackEntityEvents({ ctx: harness.ctx });
+    await harness.getHandler("entity_details_requested")?.({ event: makeEvent(), body: {} });
+
+    expect(dispatchMock.mock.calls[0][0].ctx.accountId).toBe("reloaded");
+  });
+
   it("logs when no plugin owns the namespace", async () => {
     dispatchMock.mockResolvedValue({ matched: false, handled: false, duplicate: false });
     const { handler, log } = install();

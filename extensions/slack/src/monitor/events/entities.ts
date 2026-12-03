@@ -20,8 +20,9 @@ export async function handleSlackEntityDetailsRequested(params: {
   context?: AllMiddlewareArgs["context"];
   client?: AllMiddlewareArgs["client"];
 }): Promise<void> {
-  const { ctx, trackEvent, body } = params;
+  const { trackEvent, body } = params;
   try {
+    const ctx = await params.ctx.readRuntimeContext();
     const eventScope = resolveSlackMonitorEventScope({
       ctx,
       body,
@@ -83,7 +84,9 @@ export async function handleSlackEntityDetailsRequested(params: {
       ctx.runtime.log?.(`slack:entity_details drop reason=no-plugin-namespace type=${refType}`);
     }
   } catch (err) {
-    ctx.runtime.error?.(danger(`slack entity details handler failed: ${formatErrorMessage(err)}`));
+    params.ctx.runtime.error?.(
+      danger(`slack entity details handler failed: ${formatErrorMessage(err)}`),
+    );
   }
 }
 
